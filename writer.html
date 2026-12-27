@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>像素博客 · 零基础可视化写作器</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #dcebeb;
+      --surface: #e9f3f3;
+      --surface-alt: #dcebeb;
+      --text: #0d1214;
+      --muted: #354145;
+      --border: #0d1214;
+      --accent: #0d1214;
+      --teal: #0d1214;
+      --gold: #dcebeb;
+      --font: "DotGothic16", "PingFang SC", "Microsoft YaHei", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background-color: var(--bg);
+      color: var(--text);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='2' shape-rendering='crispEdges'%3E%3Crect width='2' height='2' fill='%23dcebeb'/%3E%3Crect x='0' y='0' width='1' height='1' fill='%230d1214'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%230d1214'/%3E%3C/svg%3E");
+      image-rendering: pixelated;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-bottom: 3px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-title {
+      font-size: 18px;
+      margin: 0;
+    }
+
+    .topbar-sub {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .btn {
+      padding: 8px 14px;
+      font-family: var(--font);
+      font-size: 14px;
+      background: var(--surface);
+      color: var(--text);
+      border: 3px solid var(--border);
+      box-shadow: 3px 3px 0 var(--border);
+      cursor: pointer;
+    }
+
+    .btn:hover { background: var(--surface-alt); }
+    .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--border); }
+    .btn.primary { background: var(--text); color: var(--surface); }
+    .btn.teal { background: var(--text); color: var(--surface); }
+    .btn.gold { background: var(--surface-alt); color: var(--text); }
+    .btn.danger { background: var(--surface-alt); color: var(--text); border-style: dashed; }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 24px auto 60px;
+      padding: 0 20px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .tab-btn.active {
+      background: var(--teal);
+      color: #fff;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 3px solid var(--border);
+      box-shadow: 5px 5px 0 var(--border);
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .tip-banner {
+      background: var(--surface);
+      border: 3px solid var(--border);
+      box-shadow: 4px 4px 0 var(--border);
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+
+    .field small {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 9px 11px;
+      font-family: var(--font);
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+      border: 3px solid var(--border);
+      outline: none;
+    }
+
+    textarea {
+      resize: vertical;
+      line-height: 1.7;
+    }
+
+    .posts-layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .list-item {
+      padding: 10px 12px;
+      border: 3px solid var(--border);
+      background: var(--surface-alt);
+      cursor: pointer;
+    }
+
+    .list-item.active {
+      background: var(--text);
+      color: var(--surface);
+      box-shadow: 3px 3px 0 var(--border);
+    }
+
+    .list-item.active .list-item-meta {
+      color: var(--surface);
+      opacity: 0.8;
+    }
+
+    .list-item-title {
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .list-item-meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .md-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .md-toolbar .btn {
+      padding: 4px 9px;
+      font-size: 12px;
+      box-shadow: 2px 2px 0 var(--border);
+    }
+
+    .editor-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .preview-box {
+      min-height: 300px;
+      max-height: 460px;
+      overflow-y: auto;
+      padding: 14px;
+      background: var(--surface-alt);
+      border: 3px solid var(--border);
+      font-size: 14px;
+      line-height: 1.8;
+    }
+
+    .preview-box h2 { border-left: 4px solid var(--accent); padding-left: 8px; }
+    .preview-box blockquote { margin: 10px 0; padding: 8px 12px; border-left: 4px solid var(--gold); background: #fffdf7; }
+    .preview-box code { background: #efe3cb; padding: 1px 5px; }
+    .preview-box pre { background: #1d1b29; color: #f3efe6; padding: 10px; overflow-x: auto; }
+
+    .row-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .social-row {
+      display: grid;
+      grid-template-columns: 110px 120px 130px 1fr 110px auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--text);
+      color: #fff;
+      padding: 10px 18px;
+      border: 3px solid var(--border);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s;
+      z-index: 99;
+    }
+
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 860px) {
+      .grid-2,
+      .posts-layout,
+      .editor-split {
+        grid-template-columns: 1fr;
+      }
+      .social-row {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1 class="topbar-title">🎮 像素博客 · 零基础可视化写作器</h1>
+      <div class="topbar-sub">不用写代码，改完点右上角【导出 content.js】覆盖原文件即可更新网站</div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <a href="index.html" target="_blank" class="btn">👀 预览网站</a>
+      <button type="button" class="btn primary" id="export-btn">💾 导出 content.js</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="tip-banner">
+      <strong>使用 3 步走：</strong>
+      ① 在下面修改你的个人信息、写新文章或添加作品 →
+      ② 点击右上角 <strong>💾 导出 content.js</strong> 下载新文件 →
+      ③ 把下载好的 <code>content.js</code> 放回网站文件夹替换旧文件（或直接上传到 GitHub 仓库覆盖），刷新网站就生效！
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="btn tab-btn active" data-tab="posts">📝 写文章 / 管理文章</button>
+      <button type="button" class="btn tab-btn" data-tab="profile">👤 个人资料与头像</button>
+      <button type="button" class="btn tab-btn" data-tab="projects">🎮 作品与项目卡片</button>
+      <button type="button" class="btn tab-btn" data-tab="socials">📮 社交账号与联系方式</button>
+    </div>
+
+    <!-- 1. 文章管理 -->
+    <section class="panel active" id="panel-posts">
+      <div class="posts-layout">
+        <div class="card">
+          <button type="button" class="btn teal" id="add-post-btn" style="width:100%;">＋ 写一篇新文章</button>
+          <div class="item-list" id="post-list"></div>
+        </div>
+
+        <div class="card" id="post-editor-card">
+          <div class="row-actions" style="margin-bottom:14px;">
+            <strong style="font-size:17px;">编辑文章</strong>
+            <button type="button" class="btn danger" id="delete-post-btn">删除这篇</button>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label>文章标题</label>
+              <input type="text" id="p-title" placeholder="例如：周末逛公园的小记录" />
+            </div>
+            <div class="field">
+              <label>文章网址编号（英文/数字/横杠）</label>
+              <input type="text" id="p-id" placeholder="例如：my-first-post" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label>发布日期</label>
+              <input type="date" id="p-date" />
+            </div>
+            <div class="field">
+              <label>分类标签</label>
+              <input type="text" id="p-category" placeholder="例如：随笔、生活、读书" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>
+              <input type="checkbox" id="p-pinned" /> 置顶这篇文章（显示在首页最前面）
+            </label>
+          </div>
+
+          <div class="field">
+            <label>一句话摘要（显示在文章列表中）</label>
+            <input type="text" id="p-summary" placeholder="简单介绍这篇文章写了什么..." />
+          </div>
+
+          <div class="field">
+            <label>正文内容（支持 Markdown，右侧可实时预览）</label>
+            <div class="md-toolbar">
+              <button type="button" class="btn" data-md="## 标题">大标题</button>
+              <button type="button" class="btn" data-md="### 小标题">小标题</button>
+              <button type="button" class="btn" data-md="**加粗文字**">加粗</button>
+              <button type="button" class="btn" data-md="- 列表内容">列表</button>
+              <button type="button" class="btn" data-md="> 一段引用文字">引用</button>
+              <button type="button" class="btn" data-md="[链接文字](https://example.com)">链接</button>
+              <button type="button" class="btn" data-md="![图片说明](图片文件名.png)">图片</button>
+            </div>
+            <div class="editor-split">
+              <textarea id="p-content" rows="15" placeholder="在这里写你的文章..."></textarea>
+              <div class="preview-box" id="p-preview"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 个人资料 -->
+    <section class="panel" id="panel-profile">
+      <div class="card">
+        <div class="grid-2">
+          <div class="field">
+            <label>网站标题（浏览器标签页显示）</label>
+            <input type="text" id="prof-siteTitle" />
+          </div>
+          <div class="field">
+            <label>你的昵称</label>
+            <input type="text" id="prof-nickname" />
+          </div>
+          <div class="field">
+            <label>个性 ID（如 @你的名字）</label>
+            <input type="text" id="prof-handle" />
+          </div>
+          <div class="field">
+            <label>头像图片（留空则使用内置像素小猫）</label>
+            <input type="text" id="prof-avatar" placeholder="例如：avatar.png 或图片网址" />
+            <small>把你的照片放进网站文件夹改名为 avatar.png，这里填 avatar.png 即可</small>
+          </div>
+          <div class="field">
+            <label>RPG 等级徽章</label>
+            <input type="text" id="prof-level" placeholder="例如：LV.1 或 LV.99" />
+          </div>
+          <div class="field">
+            <label>当前状态</label>
+            <input type="text" id="prof-status" placeholder="例如：正在写新文章" />
+          </div>
+          <div class="field">
+            <label>所在地 / 基地</label>
+            <input type="text" id="prof-location" placeholder="例如：上海 · 线上小屋" />
+          </div>
+        </div>
+        <div class="field">
+          <label>一句话简介（带打字机闪烁光标）</label>
+          <input type="text" id="prof-tagline" />
+        </div>
+        <div class="field">
+          <label>详细自我介绍</label>
+          <textarea id="prof-bio" rows="4"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 作品卡片 -->
+    <section class="panel" id="panel-projects">
+      <div class="posts-layout">
+        <div class="card">
+          <button type="button" class="btn teal" id="add-proj-btn" style="width:100%;">＋ 添加新作品</button>
+          <div class="item-list" id="proj-list"></div>
+        </div>
+
+        <div class="card" id="proj-editor-card">
+          <div class="row-actions" style="margin-bottom:14px;">
+            <strong style="font-size:17px;">编辑作品卡片</strong>
+            <button type="button" class="btn danger" id="delete-proj-btn">删除作品</button>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label>作品名称</label>
+              <input type="text" id="pr-title" />
+            </div>
+            <div class="field">
+              <label>状态标签（如：运行中、已完成）</label>
+              <input type="text" id="pr-status" />
+            </div>
+            <div class="field">
+              <label>像素图标</label>
+              <select id="pr-icon">
+                <option value="gamepad">🎮 游戏手柄 (gamepad)</option>
+                <option value="camera">📷 相机 (camera)</option>
+                <option value="book">📖 书本 (book)</option>
+                <option value="sparkles">✨ 星星 (sparkles)</option>
+                <option value="coffee">☕ 咖啡 (coffee)</option>
+                <option value="music">🎵 音乐 (music)</option>
+                <option value="palette">🎨 调色板 (palette)</option>
+                <option value="rocket">🚀 火箭 (rocket)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>标签（用英文逗号隔开）</label>
+              <input type="text" id="pr-tags" placeholder="例如：摄影, 随笔, 设计" />
+            </div>
+            <div class="field">
+              <label>跳转链接</label>
+              <input type="text" id="pr-link" placeholder="https://... 或 #post/文章编号" />
+            </div>
+            <div class="field">
+              <label>按钮文字</label>
+              <input type="text" id="pr-linkText" placeholder="例如：查看作品" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>作品简介</label>
+            <textarea id="pr-desc" rows="4"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 社交账号 -->
+    <section class="panel" id="panel-socials">
+      <div class="card">
+        <div class="grid-2">
+          <div class="field">
+            <label>联系板块标题</label>
+            <input type="text" id="prof-contactTitle" placeholder="03 // SIGNAL & CONTACT" />
+          </div>
+          <div class="field">
+            <label>右上角状态标签（留空则隐藏）</label>
+            <input type="text" id="prof-contactTag" placeholder="OPEN CHANNEL" />
+          </div>
+        </div>
+        <div class="field">
+          <label>联系板块说明文字（留空则不显示这段话）</label>
+          <textarea id="prof-contactDesc" rows="3" placeholder="在这里写你想放在联系按钮上方的文字..."></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-actions" style="margin-bottom:14px;">
+          <strong>社交账号与联系方式</strong>
+          <button type="button" class="btn teal" id="add-social-btn">＋ 添加一项</button>
+        </div>
+        <div id="socials-container"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- 自动读取现有的 content.js -->
+  <script src="content.js"></script>
+  <script>
+    (function () {
+      const data = JSON.parse(JSON.stringify(window.SITE_DATA || {
+        profile: {},
+        socials: [],
+        projects: [],
+        posts: []
+      }));
+
+      let activePostIndex = 0;
+      let activeProjIndex = 0;
+
+      function toast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        setTimeout(() => el.classList.remove("show"), 2200);
+      }
+
+      function escapeHtml(s) {
+        return String(s || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      function simplePreview(md) {
+        let html = escapeHtml(md);
+        html = html.replace(/```[\w-]*\n([\s\S]*?)```/g, "<pre><code>$1</code></pre>");
+        html = html.replace(/^### (.+)$/gm, "<h3>$1</h3>");
+        html = html.replace(/^## (.+)$/gm, "<h2>$1</h2>");
+        html = html.replace(/^# (.+)$/gm, "<h1>$1</h1>");
+        html = html.replace(/^&gt;\s?(.+)$/gm, "<blockquote>$1</blockquote>");
+        html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+        html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
+        html = html.replace(/^- (.+)$/gm, "• $1");
+        html = html.replace(/\n/g, "<br />");
+        return html;
+      }
+
+      // 切换顶部 Tab
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+        });
+      });
+
+      /* ---------- 个人资料与联系板块文案 ---------- */
+      const profileFields = ["siteTitle", "nickname", "handle", "avatar", "level", "status", "location", "tagline", "bio", "contactTitle", "contactTag", "contactDesc"];
+      const profileDefaults = {
+        contactTitle: "03 // SIGNAL & CONTACT",
+        contactTag: "OPEN CHANNEL",
+        contactDesc: "欢迎来我的各个频段串门，或者点击下方邮箱直接复制联络地址，收到信号都会回复。"
+      };
+      function loadProfile() {
+        profileFields.forEach((key) => {
+          const el = document.getElementById("prof-" + key);
+          if (!el) return;
+          if (data.profile[key] !== undefined) {
+            el.value = data.profile[key];
+          } else if (profileDefaults[key] !== undefined) {
+            el.value = profileDefaults[key];
+            data.profile[key] = profileDefaults[key];
+          } else {
+            el.value = "";
+          }
+          el.addEventListener("input", () => {
+            data.profile[key] = el.value;
+          });
+        });
+      }
+
+      /* ---------- 文章编辑 ---------- */
+      function renderPostList() {
+        const list = document.getElementById("post-list");
+        list.innerHTML = "";
+        data.posts.forEach((post, idx) => {
+          const div = document.createElement("div");
+          div.className = "list-item" + (idx === activePostIndex ? " active" : "");
+          div.innerHTML = `
+            <div class="list-item-title">${post.pinned ? "📌 " : ""}${escapeHtml(post.title || "未命名文章")}</div>
+            <div class="list-item-meta">${escapeHtml(post.date || "")} · ${escapeHtml(post.category || "未分类")}</div>
+          `;
+          div.addEventListener("click", () => {
+            activePostIndex = idx;
+            renderPostList();
+            loadPostEditor();
+          });
+          list.appendChild(div);
+        });
+      }
+
+      function loadPostEditor() {
+        const card = document.getElementById("post-editor-card");
+        const post = data.posts[activePostIndex];
+        if (!post) {
+          card.style.opacity = "0.5";
+          return;
+        }
+        card.style.opacity = "1";
+        document.getElementById("p-title").value = post.title || "";
+        document.getElementById("p-id").value = post.id || "";
+        document.getElementById("p-date").value = post.date || "";
+        document.getElementById("p-category").value = post.category || "";
+        document.getElementById("p-pinned").checked = Boolean(post.pinned);
+        document.getElementById("p-summary").value = post.summary || "";
+        document.getElementById("p-content").value = post.content || "";
+        document.getElementById("p-preview").innerHTML = simplePreview(post.content || "");
+      }
+
+      function bindPostEditor() {
+        const bind = (id, key, isCheck) => {
+          const el = document.getElementById(id);
+          el.addEventListener(isCheck ? "change" : "input", () => {
+            const post = data.posts[activePostIndex];
+            if (!post) return;
+            post[key] = isCheck ? el.checked : el.value;
+            if (key === "content") {
+              document.getElementById("p-preview").innerHTML = simplePreview(el.value);
+            }
+            if (["title", "date", "category", "pinned"].includes(key)) {
+              renderPostList();
+            }
+          });
+        };
+
+        bind("p-title", "title");
+        bind("p-id", "id");
+        bind("p-date", "date");
+        bind("p-category", "category");
+        bind("p-pinned", "pinned", true);
+        bind("p-summary", "summary");
+        bind("p-content", "content");
+
+        document.querySelectorAll(".md-toolbar [data-md]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const ta = document.getElementById("p-content");
+            const snippet = btn.getAttribute("data-md");
+            const start = ta.selectionStart;
+            const end = ta.selectionEnd;
+            ta.value = ta.value.slice(0, start) + snippet + ta.value.slice(end);
+            ta.dispatchEvent(new Event("input"));
+            ta.focus();
+          });
+        });
+
+        document.getElementById("add-post-btn").addEventListener("click", () => {
+          const today = new Date().toISOString().slice(0, 10);
+          data.posts.unshift({
+            id: "post-" + Date.now(),
+            title: "新文章标题",
+            date: today,
+            category: "随笔",
+            pinned: false,
+            summary: "一句话介绍这篇文章...",
+            content: "## 开始写作\n\n在这里记录今天想说的话..."
+          });
+          activePostIndex = 0;
+          renderPostList();
+          loadPostEditor();
+          toast("已新建一篇草稿！");
+        });
+
+        document.getElementById("delete-post-btn").addEventListener("click", () => {
+          if (!data.posts.length) return;
+          if (!confirm("确定要删除这篇文章吗？")) return;
+          data.posts.splice(activePostIndex, 1);
+          activePostIndex = Math.max(0, activePostIndex - 1);
+          renderPostList();
+          loadPostEditor();
+          toast("已删除文章");
+        });
+      }
+
+      /* ---------- 作品编辑 ---------- */
+      function renderProjList() {
+        const list = document.getElementById("proj-list");
+        list.innerHTML = "";
+        data.projects.forEach((proj, idx) => {
+          const div = document.createElement("div");
+          div.className = "list-item" + (idx === activeProjIndex ? " active" : "");
+          div.innerHTML = `
+            <div class="list-item-title">${escapeHtml(proj.title || "未命名作品")}</div>
+            <div class="list-item-meta">${escapeHtml(proj.status || "")}</div>
+          `;
+          div.addEventListener("click", () => {
+            activeProjIndex = idx;
+            renderProjList();
+            loadProjEditor();
+          });
+          list.appendChild(div);
+        });
+      }
+
+      function loadProjEditor() {
+        const proj = data.projects[activeProjIndex];
+        if (!proj) return;
+        document.getElementById("pr-title").value = proj.title || "";
+        document.getElementById("pr-status").value = proj.status || "";
+        document.getElementById("pr-icon").value = proj.icon || "sparkles";
+        document.getElementById("pr-tags").value = (proj.tags || []).join(", ");
+        document.getElementById("pr-link").value = proj.link || "";
+        document.getElementById("pr-linkText").value = proj.linkText || "";
+        document.getElementById("pr-desc").value = proj.description || "";
+      }
+
+      function bindProjEditor() {
+        const bind = (id, key) => {
+          const el = document.getElementById(id);
+          el.addEventListener("input", () => {
+            const proj = data.projects[activeProjIndex];
+            if (!proj) return;
+            if (key === "tags") {
+              proj.tags = el.value.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
+            } else {
+              proj[key] = el.value;
+            }
+            if (key === "title" || key === "status") renderProjList();
+          });
+        };
+
+        bind("pr-title", "title");
+        bind("pr-status", "status");
+        bind("pr-icon", "icon");
+        bind("pr-tags", "tags");
+        bind("pr-link", "link");
+        bind("pr-linkText", "linkText");
+        bind("pr-desc", "description");
+
+        document.getElementById("add-proj-btn").addEventListener("click", () => {
+          data.projects.push({
+            id: "proj-" + Date.now(),
+            title: "我的新作品",
+            icon: "sparkles",
+            status: "进行中",
+            description: "介绍一下这个作品的亮点...",
+            tags: ["原创"],
+            link: "#",
+            linkText: "查看详情"
+          });
+          activeProjIndex = data.projects.length - 1;
+          renderProjList();
+          loadProjEditor();
+          toast("已添加新作品卡片！");
+        });
+
+        document.getElementById("delete-proj-btn").addEventListener("click", () => {
+          if (!data.projects.length) return;
+          if (!confirm("确定要删除这个作品吗？")) return;
+          data.projects.splice(activeProjIndex, 1);
+          activeProjIndex = Math.max(0, activeProjIndex - 1);
+          renderProjList();
+          loadProjEditor();
+          toast("已删除作品");
+        });
+      }
+
+      /* ---------- 社交链接 ---------- */
+      function renderSocials() {
+        const container = document.getElementById("socials-container");
+        container.innerHTML = "";
+        data.socials.forEach((item, idx) => {
+          const row = document.createElement("div");
+          row.className = "social-row";
+          row.innerHTML = `
+            <input type="text" value="${escapeHtml(item.name)}" placeholder="平台名" data-k="name" />
+            <select data-k="type">
+              <option value="github" ${item.type === "github" ? "selected" : ""}>GitHub</option>
+              <option value="bilibili" ${item.type === "bilibili" ? "selected" : ""}>B站</option>
+              <option value="xiaohongshu" ${item.type === "xiaohongshu" ? "selected" : ""}>小红书</option>
+              <option value="email" ${item.type === "email" ? "selected" : ""}>邮箱</option>
+              <option value="wechat" ${item.type === "wechat" ? "selected" : ""}>微信</option>
+              <option value="link" ${item.type === "link" ? "selected" : ""}>通用链接</option>
+            </select>
+            <input type="text" value="${escapeHtml(item.label)}" placeholder="按钮文字" data-k="label" />
+            <input type="text" value="${escapeHtml(item.value)}" placeholder="网址或邮箱/微信号" data-k="value" />
+            <select data-k="action">
+              <option value="link" ${item.action === "link" ? "selected" : ""}>点击跳转</option>
+              <option value="copy" ${item.action === "copy" ? "selected" : ""}>点击复制</option>
+            </select>
+            <button type="button" class="btn danger">删</button>
+          `;
+
+          row.querySelectorAll("[data-k]").forEach((input) => {
+            input.addEventListener("input", () => {
+              data.socials[idx][input.dataset.k] = input.value;
+            });
+          });
+
+          row.querySelector("button").addEventListener("click", () => {
+            data.socials.splice(idx, 1);
+            renderSocials();
+          });
+
+          container.appendChild(row);
+        });
+      }
+
+      document.getElementById("add-social-btn").addEventListener("click", () => {
+        data.socials.push({
+          name: "新平台",
+          type: "link",
+          label: "我的主页",
+          value: "https://",
+          action: "link"
+        });
+        renderSocials();
+      });
+
+      /* ---------- 导出 content.js ---------- */
+      document.getElementById("export-btn").addEventListener("click", () => {
+        const header =
+          "/**\n" +
+          " * 我的像素风个人博客 —— 内容配置文件 (content.js)\n" +
+          " * 由可视化写作器自动生成，直接放回网站目录或上传到 GitHub 覆盖即可。\n" +
+          " */\n\n";
+        const content = header + "window.SITE_DATA = " + JSON.stringify(data, null, 2) + ";\n";
+        const blob = new Blob([content], { type: "application/javascript;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "content.js";
+        a.click();
+        URL.revokeObjectURL(url);
+        toast("已导出 content.js！请用它替换原文件");
+      });
+
+      // 启动初始化
+      loadProfile();
+      renderPostList();
+      loadPostEditor();
+      bindPostEditor();
+      renderProjList();
+      loadProjEditor();
+      bindProjEditor();
+      renderSocials();
+    })();
+  </script>
+</body>
+</html>

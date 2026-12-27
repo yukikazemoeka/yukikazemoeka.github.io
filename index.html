@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-palette="ice">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PIXEL_OS // 我的 1-bit 像素终端</title>
+  <meta name="description" content="复古 1-bit 单色抖动像素风 × Classic OS × PC-98 科幻终端个人博客" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 顶部 Classic Mac / Win95 系统菜单栏 -->
+  <header class="os-menubar">
+    <div class="menubar-inner">
+      <div class="menubar-left">
+        <a href="#home" class="os-apple-brand" id="brand-link" title="回到主页">
+          <span class="brand-glyph" id="brand-glyph" aria-hidden="true"></span>
+          <span class="brand-name" id="nav-brand">PIXEL_OS</span>
+        </a>
+        <nav class="os-menu-items" aria-label="系统菜单">
+          <a href="#home" class="menu-item" data-nav="home"><u>H</u>ome</a>
+          <a href="#posts" class="menu-item" data-nav="posts"><u>L</u>ogs</a>
+          <a href="#projects" class="menu-item" data-nav="projects"><u>I</u>nventory</a>
+          <a href="#contact" class="menu-item" data-nav="contact"><u>S</u>ignal</a>
+        </nav>
+      </div>
+
+      <div class="menubar-right">
+        <button type="button" class="os-mini-btn" id="palette-toggle" title="切换 1-bit 配色（冷青终端 / 日系暖纸 / 经典黑白 / 反色夜视）">
+          <span class="palette-dot"></span>
+          <span id="palette-label">ICE-98</span>
+        </button>
+        <span class="os-clock" id="os-clock" aria-label="当前时间">00:00:00</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主桌面双栏 PC-98 终端工作区 -->
+  <div class="desktop-shell">
+    <!-- 左栏：PC-98 信号波形 + 人物肖像 + 快捷指令 + 状态栏 -->
+    <aside class="console-sidebar" aria-label="终端状态与个人档案">
+      <!-- 1. SIGNAL 示波器模块 -->
+      <section class="os-panel signal-panel">
+        <div class="panel-strip">
+          <span class="strip-label">SIGNAL</span>
+          <span class="strip-meta">CH.01 // OK</span>
+        </div>
+        <div class="signal-screen" aria-hidden="true">
+          <svg class="signal-wave" viewBox="0 0 240 42" preserveAspectRatio="none" shape-rendering="crispEdges">
+            <line x1="0" y1="21" x2="240" y2="21" class="wave-axis" />
+            <polyline class="wave-line wave-1" points="0,21 10,12 20,6 30,12 40,21 50,30 60,36 70,30 80,21 90,12 100,6 110,12 120,21 130,30 140,36 150,30 160,21 170,12 180,6 190,12 200,21 210,30 220,36 230,30 240,21" />
+            <polyline class="wave-line wave-2" points="0,21 15,28 30,34 45,28 60,21 75,14 90,8 105,14 120,21 135,28 150,34 165,28 180,21 195,14 210,8 225,14 240,21" />
+          </svg>
+        </div>
+      </section>
+
+      <!-- 2. 1-bit 人物头像与姓名铭牌 -->
+      <section class="os-panel portrait-panel">
+        <div class="portrait-frame" id="hero-avatar">
+          <!-- 自动渲染内置 1-bit 像素肖像或用户自定义头像 -->
+        </div>
+        <div class="portrait-caption">
+          <div class="nameplate">
+            <h1 class="hero-name" id="hero-nickname">像素旅人</h1>
+            <span class="hero-level" id="hero-level">LV.1</span>
+          </div>
+          <div class="handle-row">
+            <span class="hero-handle" id="hero-handle">@yukikazemoeka</span>
+            <button type="button" class="os-tiny-btn hidden" id="avatar-filter-btn" title="切换头像 1-bit 单色滤镜">1-BIT</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 快捷终端按键 + 状态数据条 -->
+      <section class="os-panel command-panel">
+        <div class="quick-cmd-grid">
+          <a href="#posts" class="pill-cmd-btn">LOGS</a>
+          <a href="#projects" class="pill-cmd-btn">ITEMS</a>
+          <a href="#contact" class="pill-cmd-btn">CONTACT</a>
+          <button type="button" class="pill-cmd-btn" id="quick-search-btn">SEARCH</button>
+        </div>
+
+        <div class="status-deck">
+          <div class="status-line">
+            <span class="status-key">STATUS</span>
+            <span class="status-val" id="hero-status-text">ONLINE</span>
+          </div>
+          <div class="hp-bar-wrap" aria-hidden="true">
+            <span class="hp-label">SYNC</span>
+            <div class="hp-segments" id="hp-segments"></div>
+          </div>
+          <div class="mini-stats">
+            <div class="mini-stat-box">
+              <span class="ms-k">LOGS</span>
+              <span class="ms-v" id="stat-posts">0</span>
+            </div>
+            <div class="mini-stat-box">
+              <span class="ms-k">ITEMS</span>
+              <span class="ms-v" id="stat-projects">0</span>
+            </div>
+            <div class="mini-stat-box">
+              <span class="ms-k">NODE</span>
+              <span class="ms-v" id="stat-location">EARTH</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 侧栏社交终端按钮 -->
+        <div class="sidebar-socials-wrap">
+          <div class="sub-label">COMM_LINKS</div>
+          <div class="sidebar-socials" id="hero-socials"></div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- 右栏：Classic OS / PC-98 主窗口视口 -->
+    <main class="os-main-window" id="app-root">
+      <!-- PC-98 铆钉电路标题栏 + Win95 窗口按钮 -->
+      <div class="window-chrome">
+        <div class="chrome-pcb left" aria-hidden="true">
+          <span class="rivet"></span>
+          <span class="pinstripes"></span>
+        </div>
+        <div class="chrome-title-badge">
+          <span class="bolt"></span>
+          <span id="window-title-text">TERMINAL // HOME</span>
+          <span class="bolt"></span>
+        </div>
+        <div class="chrome-pcb right">
+          <span class="pinstripes" aria-hidden="true"></span>
+          <div class="win95-controls" aria-hidden="true">
+            <span class="win-ctl">_</span>
+            <span class="win-ctl">□</span>
+            <span class="win-ctl">×</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 路径栏 & 搜索工具条 -->
+      <div class="window-toolbar">
+        <div class="path-display">
+          <span class="path-label">DIR:</span>
+          <span class="path-value" id="path-value">C:\YUKIKAZE\HOME\</span>
+        </div>
+        <div class="toolbar-search">
+          <label for="post-search" class="sr-only">搜索文章</label>
+          <input
+            type="search"
+            id="post-search"
+            class="os-input"
+            placeholder="SEARCH LOGS..."
+          />
+        </div>
+      </div>
+
+      <!-- 窗口滚动内容体 -->
+      <div class="window-viewport">
+        <!-- 首页 / 综合终端视图 -->
+        <div id="home-view">
+          <!-- 1. 简介终端对话盒 -->
+          <section class="terminal-box intro-section" id="section-home">
+            <div class="box-header">
+              <span class="box-title">00 // README.TXT</span>
+              <span class="box-tag">BROADCAST</span>
+            </div>
+            <div class="intro-body">
+              <p class="hero-tagline">
+                <span class="prompt-arrow">&gt;</span>
+                <span id="hero-tagline"></span><span class="blink-block" aria-hidden="true"></span>
+              </p>
+              <p class="hero-bio" id="hero-bio"></p>
+            </div>
+          </section>
+
+          <!-- 2. 文章 / 近期动态 -->
+          <section class="terminal-section" id="section-posts">
+            <div class="section-bar">
+              <div class="section-bar-left">
+                <span class="sec-icon" data-icon="book"></span>
+                <h2 class="section-heading">01 // 文章与近期动态</h2>
+              </div>
+              <span class="section-code">BLOG_LOGS</span>
+            </div>
+
+            <!-- Classic OS 文件夹标签页 -->
+            <div class="folder-tabs" id="category-bar" role="tablist" aria-label="文章分类"></div>
+
+            <div class="posts-list" id="posts-list"></div>
+          </section>
+
+          <!-- 3. 作品 / 项目展示 (INVENTORY 道具栏风) -->
+          <section class="terminal-section" id="section-projects">
+            <div class="section-bar">
+              <div class="section-bar-left">
+                <span class="sec-icon" data-icon="gamepad"></span>
+                <h2 class="section-heading">02 // 作品与项目库</h2>
+              </div>
+              <span class="section-code">INVENTORY</span>
+            </div>
+
+            <div class="projects-grid" id="projects-grid"></div>
+          </section>
+
+          <!-- 4. 社交账号与联系方式 -->
+          <section class="terminal-section" id="section-contact">
+            <div class="terminal-box contact-box">
+              <div class="box-header">
+                <span class="box-title" id="contact-title">03 // SIGNAL &amp; CONTACT</span>
+                <span class="box-tag" id="contact-tag">OPEN CHANNEL</span>
+              </div>
+              <div class="contact-body">
+                <p class="contact-desc" id="contact-desc">
+                  欢迎来我的各个频段串门，或者点击下方邮箱直接复制联络地址，收到信号都会回复。
+                </p>
+                <div class="contact-links" id="contact-links"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 文章详情阅读视图 (LOG_VIEWER.EXE) -->
+        <article id="article-view" class="article-view hidden">
+          <div class="article-toolbar">
+            <button type="button" class="os-btn" id="back-to-home">← BACK TO LOGS</button>
+            <div class="article-toolbar-right">
+              <button type="button" class="os-btn" id="font-mode-toggle">FONT: PIXEL</button>
+              <button type="button" class="os-btn inverted" id="share-post-btn">COPY LINK</button>
+            </div>
+          </div>
+
+          <div class="terminal-box article-card">
+            <header class="article-header">
+              <div class="article-meta">
+                <span class="os-tag inverted" id="article-category">随笔</span>
+                <span class="meta-sep">|</span>
+                <span id="article-date">2026-12-26</span>
+                <span class="meta-sep">|</span>
+                <span id="article-reading-time">约 2 分钟阅读</span>
+              </div>
+              <h1 class="article-title" id="article-title">文章标题</h1>
+              <p class="article-summary" id="article-summary"></p>
+            </header>
+
+            <div class="dither-rule" aria-hidden="true"></div>
+
+            <div class="article-body" id="article-body"></div>
+
+            <div class="dither-rule" aria-hidden="true"></div>
+
+            <nav class="article-pager" id="article-pager" aria-label="上一篇和下一篇"></nav>
+          </div>
+        </article>
+      </div>
+
+      <!-- 底部 Classic OS 状态栏（参考图2底部 Doc 信息条） -->
+      <footer class="window-statusbar">
+        <div class="status-cell">100%</div>
+        <div class="status-cell grow">
+          © <span id="footer-year">2026</span> <span id="footer-name">像素旅人</span> · GITHUB PAGES
+        </div>
+        <div class="status-cell hide-sm" id="footer-doc-stat">LOG: 0 / ITEM: 0</div>
+        <div class="status-cell status-corner">1-BIT OK</div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- 1-bit OS 系统弹窗气泡 -->
+  <div class="os-toast" id="pixel-toast" role="status" aria-live="polite"></div>
+
+  <script src="content.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
