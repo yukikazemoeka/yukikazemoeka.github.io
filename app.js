@@ -318,13 +318,42 @@
   }
 
   /* ============================================================
-     轻量安全的 Markdown 渲染器
+     增强版安全 Markdown 渲染器（全面支持 Obsidian 语法）
+     支持：标题、表格、Callout 提示框、双链 [[A|B]]、公式、嵌套/宽松列表、代码块
      ============================================================ */
+  function renderTex(tex, displayMode) {
+    if (window.katex && typeof window.katex.renderToString === "function") {
+      try {
+        return window.katex.renderToString(tex, {
+          displayMode: Boolean(displayMode),
+          throwOnError: false
+        });
+      } catch (e) {
+        return escapeHtml(tex);
+      }
+    }
+    return escapeHtml(tex);
+  }
+
+  function renderPendingMath(root) {
+    if (!window.katex || typeof window.katex.renderToString !== "function") return;
+    const scope = root || document;
+    scope.querySelectorAll(".math-block[data-tex], .math-inline[data-tex]").forEach((el) => {
+      if (el.getAttribute("data-rendered") === "1") return;
+      const tex = el.getAttribute("data-tex") || "";
+      const isBlock = el.classList.contains("math-block");
+      el.innerHTML = renderTex(tex, isBlock);
+      el.setAttribute("data-rendered", "1");
+    });
+  }
+
   function renderMarkdown(md) {
     const raw = String(md || "").replace(/\r\n/g, "\n");
     const codeBlocks = [];
+    const mathBlocks = [];
 
-    const withPlaceholders = raw.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+    // 1. 提取围栏代码块
+    let text = raw.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
       const idx = codeBlocks.length;
       codeBlocks.push(
         `<pre><code class="lang-${escapeHtml(lang)}">${escapeHtml(code.replace(/\n$/, ""))}</code></pre>`
@@ -332,39 +361,110 @@
       return `\n@@CODEBLOCK_${idx}@@\n`;
     });
 
-    function parseInline(text) {
-      let s = escapeHtml(text);
-      const inlineCodes = [];
-      s = s.replace(/`([^`]+)`/g, (_, code) => {
-        const idx = inlineCodes.length;
-        inlineCodes.push(`<code>${code}</code>`);
-        return `@@INLINECODE_${idx}@@`;
+    // 2. 提取独立公式块 $$...$$
+    text = text.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => {
+      const idx = mathBlocks.length;
+      const cleanTex = tex.trim();
+      const rendered = renderTex(cleanTex, true);
+      const doneAttr = window.katex ? ' data-rendered="1"' : "";
+      mathBlocks.push(
+        `<div class="math-block" data-tex="${escapeHtml(cleanTex)}"${doneAttr}>${rendered}</div>`
+      );
+      return `\n@@MATHBLOCK_${idx}@@\n`;
+    });
+
+    function parseInline(input) {
+      let s = escapeHtml(input);
+      const tokens = [];
+      const stash = (html) => {
+        const idx = tokens.length;
+        tokens.push(html);
+        return `@@TOK_${idx}@@`;
+      };
+
+      // 行内代码
+      s = s.replace(/`([^`]+)`/g, (_, code) => stash(`<code>${code}</code>`));
+
+      // 行内数学公式 $...$（避免误伤纯数字价格）
+      s = s.replace(/\$([^$\n]+?)\$/g, (_, tex) => {
+        const rawTex = tex
+          .replace(/&amp;/g, "&")
+          .replace(/&lt;/g, "<")
+          .replace(/&gt;/g, ">")
+          .replace(/&quot;/g, '"')
+          .replace(/&#39;/g, "'");
+        const rendered = renderTex(rawTex, false);
+        const doneAttr = window.katex ? ' data-rendered="1"' : "";
+        return stash(
+          `<span class="math-inline" data-tex="${escapeHtml(rawTex)}"${doneAttr}>${rendered}</span>`
+        );
       });
 
-      s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, src) => {
-        return `<img src="${escapeHtml(sanitizeUrl(src))}" alt="${alt}" loading="lazy" />`;
+      // Obsidian 双链 [[target|label]] 或 [[term]]
+      s = s.replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, (_, _target, label) => {
+        return stash(`<span class="wiki-term">${label}</span>`);
+      });
+      s = s.replace(/\[\[([^\]]+)\]\]/g, (_, term) => {
+        return stash(`<span class="wiki-term">${term}</span>`);
       });
 
-      s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => {
-        const safe = sanitizeUrl(href);
+      // 图片 ![alt](src "title")
+      s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+(?:&quot;[^&]*&quot;|&#39;[^&]*&#39;))?\)/g, (_, alt, src) => {
+        return stash(`<img src="${escapeHtml(sanitizeUrl(src))}" alt="${alt}" loading="lazy" />`);
+      });
+
+      // 链接 [label](url "optional title")
+      s = s.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+(?:&quot;[^&]*&quot;|&#39;[^&]*&#39;))?\)/g, (_, label, href) => {
+        const safe = sanitizeUrl(href.replace(/&amp;/g, "&"));
         const external = /^https?:/i.test(safe) ? ' target="_blank" rel="noopener noreferrer"' : "";
-        return `<a href="${escapeHtml(safe)}"${external}>${label}</a>`;
+        return stash(`<a href="${escapeHtml(safe)}"${external}>${label}</a>`);
       });
 
+      // 加粗、删除线、斜体（支持 *text* 与学术引文 _text_）
       s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-      s = s.replace(/\*([^*]+)\*/g, "<em>$1</em>");
       s = s.replace(/~~([^~]+)~~/g, "<del>$1</del>");
+      s = s.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+      s = s.replace(/(^|[\s(（])_([^_\n]+)_(?=[\s.,;:)）？。，；：]|$)/g, "$1<em>$2</em>");
 
-      s = s.replace(/@@INLINECODE_(\d+)@@/g, (_, idx) => inlineCodes[Number(idx)] || "");
+      // 还原占位符（处理嵌套，如加粗里的双链或代码）
+      for (let pass = 0; pass < 3 && s.includes("@@TOK_"); pass++) {
+        s = s.replace(/@@TOK_(\d+)@@/g, (_, idx) => tokens[Number(idx)] || "");
+      }
       return s;
     }
 
-    const lines = withPlaceholders.split("\n");
+    function splitTableRow(line) {
+      let row = line.trim();
+      if (row.startsWith("|")) row = row.slice(1);
+      if (row.endsWith("|")) row = row.slice(0, -1);
+      return row.split("|").map((c) => c.trim());
+    }
+
+    function isTableSeparator(line) {
+      const cells = splitTableRow(line);
+      return cells.length > 0 && cells.every((c) => /^:?-{3,}:?$/.test(c));
+    }
+
+    function findNextNonEmpty(arr, startIdx) {
+      let j = startIdx;
+      while (j < arr.length && !arr[j].trim()) j++;
+      return j;
+    }
+
+    function isBlockStarter(trimmedLine) {
+      return /^(#{1,4}\s|>\s?|[-*+]\s+|\d+\.\s+|@@CODEBLOCK_\d+@@$|@@MATHBLOCK_\d+@@$|(-{3,}|\*{3,}|_{3,})$)/.test(
+        trimmedLine
+      );
+    }
+
+    const lines = text.split("\n");
     const html = [];
     let i = 0;
 
     while (i < lines.length) {
-      const trimmed = lines[i].trim();
+      const rawLine = lines[i];
+      const trimmed = rawLine.trim();
+
       if (!trimmed) {
         i++;
         continue;
@@ -373,6 +473,13 @@
       const cbMatch = trimmed.match(/^@@CODEBLOCK_(\d+)@@$/);
       if (cbMatch) {
         html.push(codeBlocks[Number(cbMatch[1])] || "");
+        i++;
+        continue;
+      }
+
+      const mbMatch = trimmed.match(/^@@MATHBLOCK_(\d+)@@$/);
+      if (mbMatch) {
+        html.push(mathBlocks[Number(mbMatch[1])] || "");
         i++;
         continue;
       }
@@ -391,46 +498,160 @@
         continue;
       }
 
+      // Markdown 表格（支持 Obsidian 空表头自动提升首行）
+      if (
+        trimmed.startsWith("|") &&
+        i + 1 < lines.length &&
+        lines[i + 1].trim().startsWith("|") &&
+        isTableSeparator(lines[i + 1])
+      ) {
+        const headerCells = splitTableRow(lines[i]);
+        i += 2;
+        const bodyRows = [];
+        while (i < lines.length && lines[i].trim().startsWith("|")) {
+          bodyRows.push(splitTableRow(lines[i]));
+          i++;
+        }
+
+        let head = headerCells;
+        let rows = bodyRows;
+        const isBlankHeader = head.every((c) => !c.trim());
+        if (isBlankHeader && rows.length > 0) {
+          head = rows[0];
+          rows = rows.slice(1);
+        }
+
+        const theadHtml = `<thead><tr>${head.map((c) => `<th>${parseInline(c)}</th>`).join("")}</tr></thead>`;
+        const tbodyHtml = rows.length
+          ? `<tbody>${rows
+              .map((r) => `<tr>${r.map((c) => `<td>${parseInline(c)}</td>`).join("")}</tr>`)
+              .join("")}</tbody>`
+          : "";
+
+        html.push(`<div class="table-wrap"><table>${theadHtml}${tbodyHtml}</table></div>`);
+        continue;
+      }
+
+      // 引用块 & Obsidian Callout (> [!type] 标题)
       if (/^>\s?/.test(trimmed)) {
         const quoteLines = [];
         while (i < lines.length && /^>\s?/.test(lines[i].trim())) {
           quoteLines.push(lines[i].trim().replace(/^>\s?/, ""));
           i++;
         }
-        html.push(`<blockquote><p>${quoteLines.map(parseInline).join("<br />")}</p></blockquote>`);
+
+        const calloutMatch = quoteLines[0] && quoteLines[0].match(/^\[!([a-zA-Z0-9_-]+)\]\s*(.*)$/);
+        if (calloutMatch) {
+          const typeKey = calloutMatch[1].toLowerCase();
+          const badgeMap = {
+            abstract: "ABSTRACT",
+            info: "INFO",
+            tip: "TIP",
+            example: "DATA",
+            question: "QUERY",
+            warning: "WARN",
+            note: "NOTE",
+            quote: "QUOTE"
+          };
+          const badge = badgeMap[typeKey] || typeKey.toUpperCase();
+          const titleText = calloutMatch[2] || badge;
+          const innerHtml = renderMarkdown(quoteLines.slice(1).join("\n"));
+          html.push(
+            `<div class="callout callout-${escapeHtml(typeKey)}">` +
+              `<div class="callout-title"><span class="callout-badge">${escapeHtml(badge)}</span><span>${parseInline(titleText)}</span></div>` +
+              `<div class="callout-body">${innerHtml}</div>` +
+            `</div>`
+          );
+        } else {
+          html.push(`<blockquote>${renderMarkdown(quoteLines.join("\n"))}</blockquote>`);
+        }
         continue;
       }
 
+      // 无序列表（支持 Obsidian 宽松空行与缩进子列表）
       if (/^[-*+]\s+/.test(trimmed)) {
+        const baseIndent = rawLine.match(/^(\s*)/)[1].length;
         const items = [];
-        while (i < lines.length && /^[-*+]\s+/.test(lines[i].trim())) {
-          items.push(`<li>${parseInline(lines[i].trim().replace(/^[-*+]\s+/, ""))}</li>`);
+        while (i < lines.length) {
+          const nextIdx = findNextNonEmpty(lines, i);
+          if (nextIdx >= lines.length) break;
+          const nextRaw = lines[nextIdx];
+          const nextTrim = nextRaw.trim();
+          const nextIndent = nextRaw.match(/^(\s*)/)[1].length;
+          if (!/^[-*+]\s+/.test(nextTrim) || nextIndent < baseIndent) break;
+
+          i = nextIdx;
+          const mainText = nextTrim.replace(/^[-*+]\s+/, "");
           i++;
+
+          // 收集属于当前项的缩进子项
+          const subLines = [];
+          while (i < lines.length) {
+            const peek = findNextNonEmpty(lines, i);
+            if (peek >= lines.length) break;
+            const peekRaw = lines[peek];
+            const peekTrim = peekRaw.trim();
+            const peekIndent = peekRaw.match(/^(\s*)/)[1].length;
+            if (peekIndent > baseIndent && (/^[-*+]\s+/.test(peekTrim) || /^\d+\.\s+/.test(peekTrim))) {
+              subLines.push(peekRaw.slice(Math.min(peekIndent, baseIndent + 4)));
+              i = peek + 1;
+            } else {
+              break;
+            }
+          }
+
+          const subHtml = subLines.length ? renderMarkdown(subLines.join("\n")) : "";
+          items.push(`<li>${parseInline(mainText)}${subHtml}</li>`);
         }
         html.push(`<ul>${items.join("")}</ul>`);
         continue;
       }
 
-      if (/^\d+\.\s+/.test(trimmed)) {
+      // 有序列表（保留起始序号，支持 Obsidian 宽松空行）
+      const olStartMatch = trimmed.match(/^(\d+)\.\s+/);
+      if (olStartMatch) {
+        const startNum = Number(olStartMatch[1]);
+        const baseIndent = rawLine.match(/^(\s*)/)[1].length;
         const items = [];
-        while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
-          items.push(`<li>${parseInline(lines[i].trim().replace(/^\d+\.\s+/, ""))}</li>`);
+        while (i < lines.length) {
+          const nextIdx = findNextNonEmpty(lines, i);
+          if (nextIdx >= lines.length) break;
+          const nextRaw = lines[nextIdx];
+          const nextTrim = nextRaw.trim();
+          const nextIndent = nextRaw.match(/^(\s*)/)[1].length;
+          if (!/^\d+\.\s+/.test(nextTrim) || nextIndent < baseIndent) break;
+
+          i = nextIdx;
+          const mainText = nextTrim.replace(/^\d+\.\s+/, "");
           i++;
+          items.push(`<li>${parseInline(mainText)}</li>`);
         }
-        html.push(`<ol>${items.join("")}</ol>`);
+        const startAttr = startNum !== 1 ? ` start="${startNum}"` : "";
+        html.push(`<ol${startAttr}>${items.join("")}</ol>`);
         continue;
       }
 
+      // 普通段落
       const paraLines = [];
       while (
         i < lines.length &&
         lines[i].trim() &&
-        !/^(#{1,4}\s|>\s?|[-*+]\s+|\d+\.\s+|@@CODEBLOCK_\d+@@$|(-{3,}|\*{3,}|_{3,})$)/.test(lines[i].trim())
+        !isBlockStarter(lines[i].trim()) &&
+        !(
+          lines[i].trim().startsWith("|") &&
+          i + 1 < lines.length &&
+          lines[i + 1].trim().startsWith("|") &&
+          isTableSeparator(lines[i + 1])
+        )
       ) {
         paraLines.push(lines[i].trim());
         i++;
       }
-      html.push(`<p>${paraLines.map(parseInline).join("<br />")}</p>`);
+      if (paraLines.length) {
+        html.push(`<p>${paraLines.map(parseInline).join("<br />")}</p>`);
+      } else {
+        i++;
+      }
     }
 
     return html.join("\n");
@@ -783,7 +1004,9 @@
     document.getElementById("article-reading-time").textContent = estimateReadingTime(post.content);
     document.getElementById("article-title").textContent = post.title || "";
     document.getElementById("article-summary").textContent = post.summary || "";
-    document.getElementById("article-body").innerHTML = renderMarkdown(post.content || "");
+    const bodyEl = document.getElementById("article-body");
+    bodyEl.innerHTML = renderMarkdown(post.content || "");
+    renderPendingMath(bodyEl);
 
     updateFontModeUI();
     updateWindowMeta("LOG_VIEWER.EXE", `C:\\LOGS\\${String(post.id || "POST").toUpperCase()}.MD`);
@@ -933,4 +1156,5 @@
   }
 
   document.addEventListener("DOMContentLoaded", init);
+  window.addEventListener("load", () => renderPendingMath(document));
 })();

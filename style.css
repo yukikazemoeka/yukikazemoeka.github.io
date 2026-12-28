@@ -1286,6 +1286,102 @@ img {
   margin: 22px 0;
 }
 
+/* Obsidian Callout 1-bit 系统提示框 */
+.article-body .callout {
+  margin: 20px 0;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.article-body .callout-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--ink);
+  color: var(--paper-bright);
+  font-family: var(--font-pixel);
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.article-body .callout-badge {
+  font-family: var(--font-mono-px);
+  font-size: 10px;
+  padding: 1px 5px;
+  border: 1px solid var(--paper-bright);
+}
+
+.article-body .callout-body {
+  padding: 14px 16px;
+}
+
+.article-body .callout-body > :first-child {
+  margin-top: 0;
+}
+
+.article-body .callout-body > :last-child {
+  margin-bottom: 0;
+}
+
+/* Markdown 1-bit 表格 */
+.article-body .table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 18px 0;
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  background: var(--paper-bright);
+}
+
+.article-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.article-body th,
+.article-body td {
+  padding: 8px 11px;
+  border: 1px solid var(--ink);
+  text-align: left;
+  vertical-align: top;
+}
+
+.article-body thead th {
+  background: var(--ink);
+  color: var(--paper-bright);
+  font-family: var(--font-pixel);
+  font-weight: bold;
+}
+
+.article-body tbody tr:nth-child(even) {
+  background: var(--paper);
+}
+
+/* Obsidian 双链概念高亮 */
+.article-body .wiki-term {
+  border-bottom: 2px dotted var(--ink);
+  padding: 0 1px;
+}
+
+/* 数学公式块 */
+.article-body .math-block {
+  margin: 18px 0;
+  padding: 14px 16px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  overflow-x: auto;
+  text-align: center;
+}
+
+.article-body .math-inline {
+  font-family: Georgia, "Times New Roman", serif;
+  padding: 0 2px;
+}
+
 .article-pager {
   display: grid;
   grid-template-columns: 1fr 1fr;
